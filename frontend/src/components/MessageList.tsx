@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { ThinkingBlock } from "@/components/ThinkingBlock";
 import { parseThinking } from "@/lib/parseThinking";
@@ -40,6 +41,34 @@ type MessageListProps = {
   error: string | null;
 };
 
+function WaitingIndicator() {
+  const [elapsed, setElapsed] = useState(0);
+
+  useEffect(() => {
+    const start = Date.now();
+    const id = setInterval(() => {
+      setElapsed(Math.floor((Date.now() - start) / 1000));
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const isColdStart = elapsed >= 4;
+
+  return (
+    <div className="flex items-center gap-2 px-0.5 text-[12.5px] text-[var(--ink-muted)]">
+      <span className="animate-subtle-pulse h-1.5 w-1.5 rounded-full bg-[var(--ink-muted)]" />
+      <span>
+        {isColdStart ? "Waking GPU container (cold start)" : "Starting"}
+      </span>
+      {isColdStart && (
+        <span className="font-mono text-[11.5px] text-[var(--ink-faint)]">
+          {elapsed}s
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function MessageList({
   messages,
   streamingText,
@@ -69,12 +98,7 @@ export function MessageList({
         </div>
       )}
 
-      {status === "running" && !streamingText && (
-        <div className="flex items-center gap-2 px-0.5 text-[12.5px] text-[var(--ink-muted)]">
-          <span className="animate-subtle-pulse h-1.5 w-1.5 rounded-full bg-[var(--ink-muted)]" />
-          <span>Starting</span>
-        </div>
-      )}
+      {status === "running" && !streamingText && <WaitingIndicator />}
 
       {error && (
         <div className="rounded-[4px] border border-red-200/80 bg-red-50/70 px-3 py-2 text-[12.5px] leading-snug text-red-800">
