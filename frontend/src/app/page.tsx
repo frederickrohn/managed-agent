@@ -73,7 +73,7 @@ export default function ChatPage() {
   const refreshSessions = useCallback(async () => {
     try {
       const res = await fetch(`${API_URL}/sessions`);
-      if (!res.ok) return;
+      if (!res.ok) return undefined;
       const list: SessionSummary[] = await res.json();
       setSessions(list);
       return list;
@@ -82,48 +82,37 @@ export default function ChatPage() {
     }
   }, []);
 
-  const createSession = useCallback(async () => {
+  const startDraft = useCallback(() => {
     setError(null);
+    setSessionId(null);
     setMessages([]);
     setStreamingText("");
     setQueuedMessages([]);
     setStatus("idle");
+    textareaRef.current?.focus();
+  }, []);
 
-    try {
-      const res = await fetch(`${API_URL}/sessions`, { method: "POST" });
-      if (!res.ok) throw new Error(`Failed to create session (${res.status})`);
-      const data = await res.json();
-      setSessionId(data.id);
-      await refreshSessions();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? `${err.message}. Is the FastAPI backend running on ${API_URL}?`
-          : "Could not connect to backend."
-      );
-    }
-  }, [refreshSessions]);
-
-  const selectSession = useCallback((id: string) => {
-    if (id === sessionId) return;
-    setError(null);
-    setStreamingText("");
-    setMessages([]);
-    setQueuedMessages([]);
-    setStatus("idle");
-    setSessionId(id);
-  }, [sessionId]);
+  const selectSession = useCallback(
+    (id: string) => {
+      if (id === sessionId) return;
+      setError(null);
+      setStreamingText("");
+      setMessages([]);
+      setQueuedMessages([]);
+      setStatus("idle");
+      setSessionId(id);
+    },
+    [sessionId]
+  );
 
   useEffect(() => {
     (async () => {
       const existing = await refreshSessions();
       if (existing && existing.length > 0) {
         setSessionId(existing[0].id);
-      } else {
-        await createSession();
       }
     })();
-  }, [refreshSessions, createSession]);
+  }, [refreshSessions]);
 
   useEffect(() => {
     if (!sessionId) return;
@@ -183,7 +172,7 @@ export default function ChatPage() {
 
   const submitMessage = useCallback(async () => {
     const content = input.trim();
-    if (!content || !sessionId) return;
+    if (!content) return;
 
     setInput("");
     setError(null);
@@ -192,16 +181,32 @@ export default function ChatPage() {
     }
 
     try {
-      const res = await fetch(`${API_URL}/sessions/${sessionId}/messages`, {
+      let activeId = sessionId;
+      if (!activeId) {
+        const created = await fetch(`${API_URL}/sessions`, { method: "POST" });
+        if (!created.ok) {
+          throw new Error(`Failed to create session (${created.status})`);
+        }
+        const data = await created.json();
+        activeId = data.id;
+        setSessionId(activeId);
+      }
+
+      const res = await fetch(`${API_URL}/sessions/${activeId}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content }),
       });
       if (!res.ok) throw new Error(`Send failed (${res.status})`);
+      await refreshSessions();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to send message");
+      setError(
+        err instanceof Error
+          ? `${err.message}. Is the FastAPI backend running on ${API_URL}?`
+          : "Failed to send message"
+      );
     }
-  }, [input, sessionId]);
+  }, [input, sessionId, refreshSessions]);
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -235,8 +240,8 @@ export default function ChatPage() {
           </span>
           <button
             type="button"
-            onClick={createSession}
-            className="rounded px-2 py-1 text-[12px] font-medium text-stone-600 transition-colors hover:bg-stone-200/70 hover:text-stone-900"
+            onClick={startDraft}
+            className="rounded-[2px] px-2 py-1 text-[12px] font-medium text-stone-600 transition-colors hover:bg-stone-200/70 hover:text-stone-900"
           >
             + New
           </button>
@@ -245,7 +250,7 @@ export default function ChatPage() {
         <nav className="flex-1 overflow-y-auto p-2">
           {sessions.length === 0 ? (
             <p className="px-2 py-3 text-[12px] text-stone-400">
-              No sessions yet
+              No chats yet
             </p>
           ) : (
             <ul className="space-y-0.5">
@@ -256,7 +261,7 @@ export default function ChatPage() {
                     <button
                       type="button"
                       onClick={() => selectSession(s.id)}
-                      className={`flex w-full items-center justify-between rounded px-2.5 py-1.5 text-left text-[13px] transition-colors ${
+                      className={`flex w-full items-center justify-between rounded-[2px] px-2.5 py-1.5 text-left text-[13px] transition-colors ${
                         selected
                           ? "bg-stone-200/80 font-medium text-stone-900"
                           : "text-stone-600 hover:bg-stone-200/40 hover:text-stone-900"
@@ -280,7 +285,7 @@ export default function ChatPage() {
         {/* Flat top bar */}
         <header className="flex h-12 shrink-0 items-center justify-between border-b border-stone-200 px-6">
           <span className="truncate text-[13px] text-stone-500">
-            {sessions.find((s) => s.id === sessionId)?.title ?? "New session"}
+            {sessions.find((s) => s.id === sessionId)?.title ?? "New chat"}
           </span>
           {status !== "idle" && (
             <span className="inline-flex items-center gap-1.5 text-[12px] text-stone-500">
@@ -352,7 +357,7 @@ export default function ChatPage() {
             )}
 
             {error && (
-              <div className="mt-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-700">
+              <div className="mt-4 rounded-[2px] border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-700">
                 {error}
               </div>
             )}
@@ -361,7 +366,7 @@ export default function ChatPage() {
           </div>
         </main>
 
-        {/* Flat bottom composer */}
+        {/* Sharp, minimal bottom composer */}
         <div className="shrink-0 border-t border-stone-200 bg-[#FAF9F7] px-6 py-3">
           <div className="mx-auto max-w-[680px]">
             {queuedMessages.length > 0 && (
@@ -370,7 +375,7 @@ export default function ChatPage() {
                 {queuedMessages.map((q, idx) => (
                   <span
                     key={idx}
-                    className="max-w-xs truncate rounded border border-stone-200 bg-white px-2 py-0.5 text-stone-600"
+                    className="max-w-xs truncate rounded-[2px] border border-stone-200 bg-white px-2 py-0.5 text-stone-600"
                   >
                     {q}
                   </span>
@@ -380,7 +385,7 @@ export default function ChatPage() {
 
             <form
               onSubmit={handleSubmit}
-              className="flex items-end gap-2 rounded-md border border-stone-300 bg-white px-3 py-2 focus-within:border-stone-500"
+              className="flex items-end gap-2 rounded-[2px] border border-stone-300 bg-white px-3 py-2 focus-within:border-stone-600"
             >
               <textarea
                 ref={textareaRef}
@@ -395,7 +400,7 @@ export default function ChatPage() {
                 placeholder={
                   status === "idle"
                     ? "Message..."
-                    : "Queue a follow-up message..."
+                    : "Queue a follow-up..."
                 }
                 className="block flex-1 resize-none bg-transparent py-0.5 text-[14px] leading-relaxed text-stone-900 placeholder-stone-400 focus:outline-none"
               />
@@ -404,36 +409,63 @@ export default function ChatPage() {
                 {status === "running" && (
                   <button
                     type="button"
+                    title="Pause"
+                    aria-label="Pause"
                     onClick={() => sendControl("pause")}
-                    className="rounded px-2 py-1 text-[12px] font-medium text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-[2px] text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900"
                   >
-                    Pause
+                    <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="currentColor">
+                      <rect x="4" y="3" width="2.5" height="10" />
+                      <rect x="9.5" y="3" width="2.5" height="10" />
+                    </svg>
                   </button>
                 )}
                 {status === "paused" && (
                   <button
                     type="button"
+                    title="Resume"
+                    aria-label="Resume"
                     onClick={() => sendControl("resume")}
-                    className="rounded bg-amber-50 px-2 py-1 text-[12px] font-medium text-amber-700 transition-colors hover:bg-amber-100"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-[2px] bg-amber-50 text-amber-700 transition-colors hover:bg-amber-100"
                   >
-                    Resume
+                    <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="currentColor">
+                      <path d="M5 3.5L12.5 8L5 12.5V3.5Z" />
+                    </svg>
                   </button>
                 )}
                 {isActive && (
                   <button
                     type="button"
+                    title="Stop"
+                    aria-label="Stop"
                     onClick={() => sendControl("cancel")}
-                    className="rounded px-2 py-1 text-[12px] font-medium text-stone-500 transition-colors hover:bg-red-50 hover:text-red-600"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-[2px] text-stone-500 transition-colors hover:bg-red-50 hover:text-red-600"
                   >
-                    Stop
+                    <svg className="h-3 w-3" viewBox="0 0 16 16" fill="currentColor">
+                      <rect x="3" y="3" width="10" height="10" />
+                    </svg>
                   </button>
                 )}
                 <button
                   type="submit"
-                  disabled={!input.trim() || !sessionId}
-                  className="rounded bg-stone-900 px-3 py-1 text-[12px] font-medium text-white transition-colors hover:bg-stone-800 disabled:cursor-not-allowed disabled:bg-stone-200 disabled:text-stone-400"
+                  title={status === "idle" ? "Send" : "Queue message"}
+                  aria-label={status === "idle" ? "Send" : "Queue message"}
+                  disabled={!input.trim()}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-[2px] bg-stone-900 text-white transition-colors hover:bg-stone-700 disabled:cursor-not-allowed disabled:bg-stone-200 disabled:text-stone-400"
                 >
-                  {status === "idle" ? "Send" : "Queue"}
+                  <svg
+                    className="h-3.5 w-3.5"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                  >
+                    <path
+                      d="M8 12.5V3.5M8 3.5L4 7.5M8 3.5L12 7.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
                 </button>
               </div>
             </form>

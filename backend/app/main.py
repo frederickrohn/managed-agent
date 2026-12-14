@@ -47,7 +47,11 @@ async def health() -> dict[str, str]:
 
 @app.get("/sessions")
 async def list_sessions() -> list[dict]:
-    return [s.summary() for s in sessions.list()]
+    return [
+        s.summary()
+        for s in sessions.list()
+        if s.messages or s.queued_messages
+    ]
 
 
 @app.post("/sessions")
