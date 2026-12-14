@@ -73,9 +73,12 @@ class Session:
     def unsubscribe(self, queue: asyncio.Queue[dict[str, Any]]) -> None:
         self._subscribers.discard(queue)
 
-    async def broadcast(self, event: dict[str, Any]) -> None:
+    def broadcast_nowait(self, event: dict[str, Any]) -> None:
         for queue in list(self._subscribers):
-            await queue.put(event)
+            queue.put_nowait(event)
+
+    async def broadcast(self, event: dict[str, Any]) -> None:
+        self.broadcast_nowait(event)
 
     async def enqueue(self, content: str) -> None:
         self.queued_messages.append(content)
@@ -119,16 +122,17 @@ class Session:
             self.status = "running"
 
             user_msg = {"role": "user", "content": user_text}
-            self.messages.append(user_msg)
             await db.append_message(self.id, "user", user_text, time.time())
-            await self.broadcast(
+            self.messages.append(user_msg)
+            self.broadcast_nowait(
                 {
                     "type": "turn_started",
                     "message": user_msg,
+                    "messages": list(self.messages),
                     "queued_messages": list(self.queued_messages),
                 }
             )
-            await self.broadcast({"type": "status", "status": self.status})
+            self.broadcast_nowait({"type": "status", "status": self.status})
 
             try:
                 assistant_text = await run_turn(
@@ -140,15 +144,16 @@ class Session:
                 cancelled = self._cancel_event.is_set()
                 if assistant_text:
                     assistant_msg = {"role": "assistant", "content": assistant_text}
-                    self.messages.append(assistant_msg)
                     await db.append_message(self.id, "assistant", assistant_text, time.time())
+                    self.messages.append(assistant_msg)
                 else:
                     assistant_msg = None
 
-                await self.broadcast(
+                self.broadcast_nowait(
                     {
                         "type": "turn_done",
                         "message": assistant_msg,
+                        "messages": list(self.messages),
                         "cancelled": cancelled,
                     }
                 )

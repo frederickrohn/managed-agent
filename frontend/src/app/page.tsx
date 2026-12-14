@@ -92,7 +92,11 @@ export default function ChatPage() {
           setError(null);
           setStreamingText("");
           setQueuedMessages(event.queued_messages ?? []);
-          setMessages((prev) => [...prev, event.message]);
+          if (Array.isArray(event.messages)) {
+            setMessages(event.messages);
+          } else if (event.message) {
+            setMessages((prev) => [...prev, event.message]);
+          }
           refreshSessions();
           break;
         case "text_delta":
@@ -100,7 +104,9 @@ export default function ChatPage() {
           break;
         case "turn_done":
           setStreamingText("");
-          if (event.message) {
+          if (Array.isArray(event.messages)) {
+            setMessages(event.messages);
+          } else if (event.message) {
             setMessages((prev) => [...prev, event.message]);
           }
           refreshSessions();
