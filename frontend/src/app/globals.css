@@ -1,1 +1,90 @@
 @import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+/* Clean, restrained markdown prose for assistant responses */
+.assistant-prose {
+  font-size: 15px;
+  line-height: 1.7;
+  color: #1c1917;
+}
+
+.assistant-prose > *:first-child {
+  margin-top: 0;
+}
+
+.assistant-prose > *:last-child {
+  margin-bottom: 0;
+}
+
+.assistant-prose p {
+  margin: 0.75em 0;
+}
+
+.assistant-prose ul,
+.assistant-prose ol {
+  margin: 0.75em 0;
+  padding-left: 1.4em;
+}
+
+.assistant-prose ul {
+  list-style-type: disc;
+}
+
+.assistant-prose ol {
+  list-style-type: decimal;
+}
+
+.assistant-prose li {
+  margin: 0.3em 0;
+}
+
+.assistant-prose h1,
+.assistant-prose h2,
+.assistant-prose h3 {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin: 1.25em 0 0.5em;
+  color: #1c1917;
+}
+
+.assistant-prose h1 {
+  font-size: 1.25rem;
+}
+
+.assistant-prose h2 {
+  font-size: 1.1rem;
+}
+
+.assistant-prose code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.85em;
+  background-color: #f0eeeb;
+  border-radius: 5px;
+  padding: 0.15em 0.35em;
+}
+
+.assistant-prose pre {
+  margin: 1em 0;
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  background-color: #f3f1ee;
+  border: 1px solid #e7e5e4;
+  overflow-x: auto;
+}
+
+.assistant-prose pre code {
+  background: transparent;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.assistant-prose blockquote {
+  margin: 0.9em 0;
+  padding-left: 0.9rem;
+  border-left: 2px solid #d6d3d1;
+  color: #57534e;
+}
