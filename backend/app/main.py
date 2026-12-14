@@ -45,6 +45,11 @@ async def health() -> dict[str, str]:
     }
 
 
+@app.get("/sessions")
+async def list_sessions() -> list[dict]:
+    return [s.summary() for s in sessions.list()]
+
+
 @app.post("/sessions")
 async def create_session() -> dict:
     session = sessions.create()

@@ -22,7 +22,7 @@ export function ThinkingBlock({
       <button
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
-        className="group flex w-full items-center gap-2 rounded-lg py-1 text-left text-[13px] text-stone-500 transition-colors hover:text-stone-800"
+        className="group flex w-full items-center gap-2 rounded py-1 text-left text-[13px] text-stone-500 transition-colors hover:text-stone-800"
       >
         <svg
           className={`h-3.5 w-3.5 shrink-0 text-stone-400 transition-transform duration-150 ${

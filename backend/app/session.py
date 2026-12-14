@@ -10,6 +10,7 @@ Each session owns:
 from __future__ import annotations
 
 import asyncio
+import time
 import uuid
 from dataclasses import dataclass, field
 from typing import Any, Literal
@@ -22,6 +23,7 @@ SessionStatus = Literal["idle", "running", "paused"]
 @dataclass
 class Session:
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
+    created_at: float = field(default_factory=time.time)
     messages: list[dict[str, Any]] = field(default_factory=list)
     status: SessionStatus = "idle"
     queued_messages: list[str] = field(default_factory=list)
@@ -35,10 +37,29 @@ class Session:
     def __post_init__(self) -> None:
         self._resume_event.set()  # start unpaused
 
+    @property
+    def title(self) -> str:
+        for msg in self.messages:
+            if msg.get("role") == "user" and msg.get("content"):
+                first_line = str(msg["content"]).strip().splitlines()[0]
+                return first_line[:60] + ("..." if len(first_line) > 60 else "")
+        return "Untitled"
+
+    def summary(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "title": self.title,
+            "status": self.status,
+            "created_at": self.created_at,
+            "message_count": len(self.messages),
+        }
+
     def snapshot(self) -> dict[str, Any]:
         return {
             "id": self.id,
+            "title": self.title,
             "status": self.status,
+            "created_at": self.created_at,
             "messages": self.messages,
             "queued_messages": list(self.queued_messages),
         }
@@ -148,6 +169,9 @@ class SessionManager:
 
     def get(self, session_id: str) -> Session | None:
         return self._sessions.get(session_id)
+
+    def list(self) -> list[Session]:
+        return sorted(self._sessions.values(), key=lambda s: s.created_at, reverse=True)
 
 
 sessions = SessionManager()

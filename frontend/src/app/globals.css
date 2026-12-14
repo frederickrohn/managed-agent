@@ -62,14 +62,14 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.85em;
   background-color: #f0eeeb;
-  border-radius: 5px;
+  border-radius: 3px;
   padding: 0.15em 0.35em;
 }
 
 .assistant-prose pre {
   margin: 1em 0;
   padding: 0.9rem 1rem;
-  border-radius: 10px;
+  border-radius: 4px;
   background-color: #f3f1ee;
   border: 1px solid #e7e5e4;
   overflow-x: auto;
