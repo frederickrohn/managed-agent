@@ -17,3 +17,4 @@ out/
 
 # OS / Editor
 .DS_Store
+.neon

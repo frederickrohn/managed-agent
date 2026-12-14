@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ChevronRight } from "lucide-react";
 
 type ThinkingBlockProps = {
   thinking: string;
@@ -18,41 +19,41 @@ export function ThinkingBlock({
   if (!thinking && !isThinking) return null;
 
   return (
-    <div className="mb-3">
+    <div className="mb-2.5">
       <button
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
-        className="group flex w-full items-center gap-2 rounded py-1 text-left text-[13px] text-stone-500 transition-colors hover:text-stone-800"
+        className="group flex w-full items-center gap-1.5 rounded-[3px] py-0.5 text-left text-[12.5px] text-[var(--ink-muted)] transition-colors duration-150 hover:text-[var(--ink-secondary)]"
       >
-        <svg
-          className={`h-3.5 w-3.5 shrink-0 text-stone-400 transition-transform duration-150 ${
+        <ChevronRight
+          size={13}
+          strokeWidth={1.75}
+          className={`shrink-0 text-[var(--ink-faint)] transition-transform duration-150 ease-[var(--ease-out-expo)] group-hover:text-[var(--ink-muted)] ${
             expanded ? "rotate-90" : ""
           }`}
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-        >
-          <path d="M6 3.5L10.5 8L6 12.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        />
 
         {isThinking ? (
           <span className="flex min-w-0 items-center gap-2">
-            <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-stone-400" />
-            <span className="shrink-0 font-medium text-stone-600">Thinking</span>
+            <span className="animate-subtle-pulse h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--ink-secondary)]" />
+            <span className="shrink-0 font-medium text-[var(--ink-secondary)]">
+              Thinking
+            </span>
             {!expanded && lastLine && (
-              <span className="truncate text-stone-400">{lastLine}</span>
+              <span className="truncate font-mono text-[12px] text-[var(--ink-muted)]">
+                {lastLine}
+              </span>
             )}
           </span>
         ) : (
-          <span className="font-medium text-stone-500 group-hover:text-stone-700">
-            Thought process
+          <span className="font-medium text-[var(--ink-muted)] transition-colors duration-150 group-hover:text-[var(--ink-secondary)]">
+            Thought
           </span>
         )}
       </button>
 
       {expanded && thinking && (
-        <div className="mt-1.5 ml-1.5 border-l border-stone-200 pl-3.5 text-[13px] leading-relaxed whitespace-pre-wrap text-stone-500">
+        <div className="mt-1.5 ml-[6px] border-l border-[var(--border-subtle)] pl-3.5 text-[12.5px] leading-[1.65] whitespace-pre-wrap text-[var(--ink-secondary)]">
           {thinking}
         </div>
       )}
