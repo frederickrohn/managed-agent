@@ -1,13 +1,54 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PanelLeft, SquarePen } from "lucide-react";
+import { Moon, PanelLeft, SquarePen, Sun, Zap } from "lucide-react";
 import { Composer } from "@/components/Composer";
 import { MessageList } from "@/components/MessageList";
 import { Sidebar } from "@/components/Sidebar";
 import type { Message, SessionStatus, SessionSummary } from "@/lib/types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
+type GpuState = "sleeping" | "waking" | "warm" | "unknown";
+
+function ModelStatusTag({ gpuState }: { gpuState: GpuState }) {
+  const meta: Record<GpuState, { label: string; icon: React.ReactNode }> = {
+    sleeping: {
+      label: "GPU sleeping (scaled to zero — first reply takes ~30–60s)",
+      icon: <Moon size={11.5} strokeWidth={1.7} className="text-[var(--ink-faint)]" />,
+    },
+    waking: {
+      label: "GPU waking up from cold start",
+      icon: (
+        <Sun
+          size={11.5}
+          strokeWidth={1.7}
+          className="animate-subtle-pulse text-amber-600"
+        />
+      ),
+    },
+    warm: {
+      label: "GPU awake and ready",
+      icon: <Zap size={11.5} strokeWidth={1.7} className="text-emerald-600" />,
+    },
+    unknown: {
+      label: "Checking GPU status",
+      icon: null,
+    },
+  };
+
+  const { label, icon } = meta[gpuState];
+
+  return (
+    <span
+      title={label}
+      className="inline-flex items-center gap-1.5 font-mono text-[11.5px] text-[var(--ink-muted)]"
+    >
+      <span>qwen3-8b</span>
+      {icon}
+    </span>
+  );
+}
 
 export default function ChatPage() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -19,9 +60,27 @@ export default function ChatPage() {
   const [queuedMessages, setQueuedMessages] = useState<string[]>([]);
   const [input, setInput] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [gpuState, setGpuState] = useState<GpuState>("unknown");
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const refreshGpuStatus = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_URL}/inference/status`);
+      if (!res.ok) return;
+      const data = await res.json();
+      setGpuState(data.state ?? "unknown");
+    } catch {
+      setGpuState("unknown");
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshGpuStatus();
+    const id = setInterval(refreshGpuStatus, 15_000);
+    return () => clearInterval(id);
+  }, [refreshGpuStatus]);
 
   const refreshSessions = useCallback(async () => {
     try {
@@ -220,18 +279,21 @@ export default function ChatPage() {
             )}
           </div>
 
-          {status !== "idle" && (
-            <span className="inline-flex items-center gap-1.5 pr-2 font-mono text-[11.5px] text-[var(--ink-muted)]">
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  status === "running"
-                    ? "animate-subtle-pulse bg-[var(--ink-secondary)]"
-                    : "bg-amber-600"
-                }`}
-              />
-              {status === "running" ? "running" : "paused"}
-            </span>
-          )}
+          <div className="flex items-center gap-3 pr-2">
+            {status !== "idle" && (
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11.5px] text-[var(--ink-muted)]">
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    status === "running"
+                      ? "animate-subtle-pulse bg-[var(--ink-secondary)]"
+                      : "bg-amber-600"
+                  }`}
+                />
+                {status === "running" ? "running" : "paused"}
+              </span>
+            )}
+            {!isEmpty && <ModelStatusTag gpuState={gpuState} />}
+          </div>
         </header>
 
         {isEmpty ? (
@@ -241,9 +303,7 @@ export default function ChatPage() {
                 <h1 className="text-[17px] font-medium tracking-[-0.02em] text-[var(--ink-primary)]">
                   New thread
                 </h1>
-                <span className="font-mono text-[11.5px] text-[var(--ink-muted)]">
-                  qwen3-8b
-                </span>
+                <ModelStatusTag gpuState={gpuState} />
               </div>
 
               <Composer

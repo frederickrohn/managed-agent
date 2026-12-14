@@ -57,6 +57,37 @@ async def health() -> dict[str, str]:
     }
 
 
+@app.get("/inference/status")
+async def inference_status() -> dict:
+    """Query Modal's control plane for GPU runner state without waking the container."""
+    try:
+        import modal
+
+        fn = modal.Function.from_name(
+            settings.modal_app_name, settings.modal_function_name
+        )
+        stats = await fn.get_current_stats.aio()
+        if stats.num_total_runners > 0:
+            state = "warm"
+        elif stats.backlog > 0:
+            state = "waking"
+        else:
+            state = "sleeping"
+        return {
+            "state": state,
+            "model": settings.inference_model,
+            "runners": stats.num_total_runners,
+            "backlog": stats.backlog,
+        }
+    except Exception:
+        return {
+            "state": "unknown",
+            "model": settings.inference_model,
+            "runners": 0,
+            "backlog": 0,
+        }
+
+
 @app.get("/sessions")
 async def list_sessions() -> list[dict]:
     return [

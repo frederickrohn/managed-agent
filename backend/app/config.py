@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     )
     cors_origins: str = "http://localhost:3000"
     database_url: str = ""
+    modal_app_name: str = "fully-managed-agent-vllm"
+    modal_function_name: str = "serve"
 
     @property
     def cors_origin_list(self) -> list[str]:
