@@ -5,16 +5,27 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from app import db
 from app.config import settings
 from app.session import Session, sessions
 
-app = FastAPI(title="fully-managed-agent", version="0.1.0")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    await db.init_db(settings.database_url)
+    await sessions.hydrate_from_db()
+    yield
+    await db.close_db()
+
+
+app = FastAPI(title="fully-managed-agent", version="0.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -42,6 +53,7 @@ async def health() -> dict[str, str]:
         "status": "ok",
         "model": settings.inference_model,
         "inference_base_url": settings.inference_base_url,
+        "database": "postgres" if db.is_enabled() else "memory",
     }
 
 

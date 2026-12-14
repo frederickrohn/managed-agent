@@ -11,6 +11,7 @@ class Settings(BaseSettings):
         "You are a helpful, concise assistant running inside a managed agent loop."
     )
     cors_origins: str = "http://localhost:3000"
+    database_url: str = ""
 
     @property
     def cors_origin_list(self) -> list[str]:

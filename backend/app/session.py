@@ -15,6 +15,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from app import db
 from app.agent import run_turn
 
 SessionStatus = Literal["idle", "running", "paused"]
@@ -119,6 +120,7 @@ class Session:
 
             user_msg = {"role": "user", "content": user_text}
             self.messages.append(user_msg)
+            await db.append_message(self.id, "user", user_text, time.time())
             await self.broadcast(
                 {
                     "type": "turn_started",
@@ -139,6 +141,7 @@ class Session:
                 if assistant_text:
                     assistant_msg = {"role": "assistant", "content": assistant_text}
                     self.messages.append(assistant_msg)
+                    await db.append_message(self.id, "assistant", assistant_text, time.time())
                 else:
                     assistant_msg = None
 
@@ -161,6 +164,15 @@ class Session:
 class SessionManager:
     def __init__(self) -> None:
         self._sessions: dict[str, Session] = {}
+
+    async def hydrate_from_db(self) -> None:
+        rows = await db.load_all_sessions()
+        for session_id, created_at, messages in rows:
+            self._sessions[session_id] = Session(
+                id=session_id,
+                created_at=created_at,
+                messages=messages,
+            )
 
     def create(self) -> Session:
         session = Session()
